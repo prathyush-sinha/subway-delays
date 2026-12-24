@@ -2,7 +2,7 @@
 
 When a New York subway problem starts, will it cause a long delay, and what should riders do?
 
-This project is at step 2 of 10: the live recorder.
+This project is at step 3 of 10: the alert history in SQL.
 
 ## Start
 
@@ -38,6 +38,21 @@ uv run python -m subway_delays.gaps        # gaps in the last 7 days
 - One request each minute can miss a short stop. Then `arrived_at` is empty.
 - The recorder does not keep the MTA's predicted arrival times.
 
+## Alert history
+
+This command downloads the MTA alert history (about 76 MB), loads it into the database and compares the counts with the data check. It takes a few minutes. You can run it again at any time: it replaces the old rows and does not change the recorder tables.
+
+```powershell
+uv run python -m subway_delays.history
+```
+
+| Name | One row for each |
+| --- | --- |
+| `alert_history` | Alert that the MTA published since April 2020 |
+| `alert_events` | Event, with its start, its end and the minutes between them |
+
+[docs/alert-history.md](docs/alert-history.md) explains the SQL.
+
 ## Stop
 
 ```powershell
@@ -55,6 +70,7 @@ This keeps the data. **`docker compose down -v` deletes the database and all its
 | `.env.example` | Example settings. Your own copy is `.env`. |
 | `db/init/` | SQL that runs once, when the database is new |
 | `src/subway_delays/` | Project code |
+| `docs/` | Notes about the SQL |
 | `tests/` | Tests |
 
 The database password is set on the first start. A later change in `.env` does not change it in the database.

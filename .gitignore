@@ -1,0 +1,11 @@
+# Passwords and local settings
+.env
+
+# Data and trained models stay on this PC
+/data/
+/models/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/

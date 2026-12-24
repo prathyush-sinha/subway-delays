@@ -1,0 +1,26 @@
+services:
+  db:
+    image: pgvector/pgvector:1.0.0-pg18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Copy .env.example to .env first}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env first}
+      POSTGRES_DB: ${POSTGRES_DB:?Copy .env.example to .env first}
+    ports:
+      # 127.0.0.1 means that only this PC can connect.
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # PostgreSQL 18 images keep the data in a version folder below this path.
+      - db_data:/var/lib/postgresql
+      # These files run once, when the database is empty.
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Use TCP: during the first setup, the server answers on its local socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 2g
+    shm_size: 256m
+
+volumes:
+  db_data:

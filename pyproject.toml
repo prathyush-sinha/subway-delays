@@ -1,0 +1,29 @@
+[project]
+name = "subway-delays"
+version = "0.1.0"
+description = "Predict long New York subway delays from the first alert."
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = [
+    "lightgbm>=4.7.0",
+    "pandas>=3.1.2",
+    "psycopg[binary]>=3.3.11",
+    "pyarrow>=27.0.0",
+    "python-dotenv>=1.2.4",
+    "scikit-learn>=1.10.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/subway_delays"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

@@ -1,0 +1,8 @@
+# Send only the files that the recorder image needs.
+*
+!pyproject.toml
+!uv.lock
+!.python-version
+!README.md
+!src
+**/__pycache__

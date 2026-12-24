@@ -2,7 +2,7 @@
 
 When a New York subway problem starts, will it cause a long delay, and what should riders do?
 
-This project is at step 1 of 10: the project settings and the database.
+This project is at step 2 of 10: the live recorder.
 
 ## Start
 
@@ -11,11 +11,32 @@ You need Git, uv and Docker Desktop. Docker Desktop must be open. Run these comm
 ```powershell
 Copy-Item .env.example .env      # first time only
 uv sync
-docker compose up -d --wait
+docker compose up -d --build --wait
 uv run pytest
 ```
 
-The last line must show `1 passed`.
+All tests must pass.
+
+## Live recorder
+
+The recorder reads nine MTA feeds once each minute: the subway alerts and eight train feeds. It downloads about 350 MB each day.
+
+```powershell
+docker compose logs --tail 5 recorder      # what it does now
+uv run python -m subway_delays.gaps        # gaps in the last 7 days
+```
+
+| Table | One row for each |
+| --- | --- |
+| `alert_versions` | Version of an alert, with the time when we first saw it |
+| `train_stops` | Stop of each train, with the arrival time if we saw it |
+| `feed_polls` | Request to a feed, good or failed |
+
+**Limits**
+
+- The PC must be on and awake. The recorder cannot get back the data that it missed.
+- One request each minute can miss a short stop. Then `arrived_at` is empty.
+- The recorder does not keep the MTA's predicted arrival times.
 
 ## Stop
 
@@ -30,7 +51,7 @@ This keeps the data. **`docker compose down -v` deletes the database and all its
 | File | Purpose |
 | --- | --- |
 | `pyproject.toml`, `uv.lock` | Python packages and their exact versions |
-| `compose.yaml` | PostgreSQL 18 with pgvector, in Docker |
+| `compose.yaml`, `Dockerfile` | PostgreSQL 18 with pgvector, and the recorder, in Docker |
 | `.env.example` | Example settings. Your own copy is `.env`. |
 | `db/init/` | SQL that runs once, when the database is new |
 | `src/subway_delays/` | Project code |

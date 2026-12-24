@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check the end times</title>
+<style>
+  :root { color-scheme: light dark; --line: #8885; --soft: #8881; --accent: #0b62c4; }
+  @media (prefers-color-scheme: dark) { :root { --accent: #7ab5ff; } }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 780px; margin: 0 auto; padding: 24px 20px 110px; }
+  h1 { font-size: 22px; margin: 0; }
+  details { margin: 12px 0 20px; }
+  summary { cursor: pointer; }
+  label.choice { display: grid; grid-template-columns: 20px 1fr; gap: 12px; padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
+  label.choice:hover { background: var(--soft); }
+  label.choice:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  input[type=radio] { margin: 5px 0 0; accent-color: var(--accent); }
+  .time { font-size: 14px; opacity: .75; font-variant-numeric: tabular-nums; }
+  .text { white-space: pre-line; overflow-wrap: anywhere; }
+  .more { font-size: 14px; opacity: .8; margin-top: 6px; }
+  h2 { font-size: 16px; margin: 20px 0 8px; }
+  #note { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; }
+  footer { position: fixed; inset: auto 0 0; background: Canvas; border-top: 1px solid var(--line); }
+  footer div { max-width: 780px; margin: 0 auto; padding: 12px 20px; display: flex; gap: 10px; align-items: center; }
+  button { font: inherit; white-space: nowrap; padding: 8px 16px; cursor: pointer; }
+  #message { margin-left: auto; font-size: 14px; }
+</style>
+
+<h1 id="title">Loading…</h1>
+<details open>
+  <summary>What to do</summary>
+  <p>Read the alerts from top to bottom. Select the <b>first</b> alert that tells riders that the cause of the
+  problem is over. Trains can still be late at that time. Do not look for the time when service is normal.</p>
+  <p>Use only the text. If you change your mind, go back and select a different answer.</p>
+</details>
+
+<form id="form">
+  <div id="alerts"></div>
+  <h2>Or select one of these</h2>
+  <label class="choice"><input type="radio" name="answer" value="none"><span>No alert says that the cause is over</span></label>
+  <label class="choice"><input type="radio" name="answer" value="unsure"><span>I am not sure</span></label>
+  <h2><label for="note">Note (optional)</label></h2>
+  <input id="note" autocomplete="off">
+  <footer><div>
+    <button type="button" id="back">Back</button>
+    <button type="submit">Save and next</button>
+    <button type="button" id="open">Next without an answer</button>
+    <span id="message" role="status"></span>
+  </div></footer>
+</form>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const form = $("form");
+let events = [];
+let current = 0;
+
+function add(parent, className, text) {
+  const node = document.createElement("div");
+  node.className = className;
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+
+function show(index) {
+  current = index;
+  const event = events[index];
+  const done = events.filter((item) => item.answer).length;
+  $("title").textContent = `Event ${index + 1} of ${events.length}`;
+  $("message").textContent = done === events.length
+    ? "All events have an answer. Press Ctrl+C in PowerShell, then run the score command."
+    : `${done} answered`;
+  $("alerts").replaceChildren();
+  let previous = {};
+  for (const alert of event.alerts) {
+    const label = document.createElement("label");
+    label.className = "choice";
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "answer";
+    radio.value = alert.id;
+    const body = document.createElement("div");
+    label.append(radio, body);
+    add(body, "time", `${alert.time}, ${Math.round(alert.minutes)} min after the first alert`);
+    add(body, "text", alert.header);
+    if (alert.description) {
+      const same = alert.description === previous.description;
+      add(body, "text more", same ? "(The details are the same as in the alert above.)" : alert.description);
+    }
+    $("alerts").append(label);
+    previous = alert;
+  }
+  form.elements.answer.value = event.answer;
+  $("note").value = event.note;
+  $("back").disabled = index === 0;
+  $("open").disabled = index === events.length - 1;
+  scrollTo(0, 0);
+}
+
+form.addEventListener("submit", async (submit) => {
+  submit.preventDefault();
+  const event = events[current];
+  const answer = form.elements.answer.value;
+  if (!answer) {
+    $("message").textContent = "Select an answer first.";
+    return;
+  }
+  const note = $("note").value;
+  try {
+    const response = await fetch("/answer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: event.id, answer, note }),
+    });
+    if (!response.ok) throw new Error();
+  } catch {
+    $("message").textContent = "Not saved. Close end_times.csv if it is open, and check PowerShell.";
+    return;
+  }
+  Object.assign(event, { answer, note });
+  show(Math.min(current + 1, events.length - 1));
+});
+$("back").addEventListener("click", () => show(current - 1));
+$("open").addEventListener("click", () => show(current + 1));
+
+fetch("/events").then((response) => response.json()).then((data) => {
+  events = data;
+  const firstOpen = events.findIndex((event) => !event.answer);
+  show(firstOpen === -1 ? 0 : firstOpen);
+});
+</script>
+</html>

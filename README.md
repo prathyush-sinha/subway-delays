@@ -2,7 +2,7 @@
 
 When a New York subway problem starts, will it cause a long delay, and what should riders do?
 
-This project is at step 3 of 10: the alert history in SQL.
+This project is at step 4 of 10: a person checks the end times.
 
 ## Start
 
@@ -53,6 +53,17 @@ uv run python -m subway_delays.history
 
 [docs/alert-history.md](docs/alert-history.md) explains the SQL.
 
+## End time check
+
+A text rule finds the end of each event. A person reads 100 random events to test it. The page does not show the answer of the rule, so the reading is independent.
+
+```powershell
+uv run python -m subway_delays.end_check          # read the events
+uv run python -m subway_delays.end_check score    # compare with the rule
+```
+
+The answers are in `checks/end_times.csv`. The check passes if at least 95 of 100 are the same. It covers only events for which the rule found an end.
+
 ## Stop
 
 ```powershell
@@ -70,6 +81,7 @@ This keeps the data. **`docker compose down -v` deletes the database and all its
 | `.env.example` | Example settings. Your own copy is `.env`. |
 | `db/init/` | SQL that runs once, when the database is new |
 | `src/subway_delays/` | Project code |
+| `checks/` | Answers from checks by a person |
 | `docs/` | Notes about the SQL |
 | `tests/` | Tests |
 

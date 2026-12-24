@@ -96,6 +96,7 @@ ORDER BY update_number;
 ## Limits
 
 - The end is the time when the MTA **reports** that the problem is fixed. Trains can still be late after it.
-- The text rule can be wrong. You check 100 events in step 4.
+- The text rule can be wrong. In step 4, a person read 100 random usable events without seeing the rule's answer. 96 had the same end (likely 90% to 98% of all usable events). The answers are in `checks/end_times.csv`.
+- A problem can start again after a "fixed" alert. The rule keeps the first "fixed" alert as the end. This occurs in 734 usable events (0.9%). If we used the later end, 299 events (0.4%) would change from a short delay to a long delay.
 - In November, one clock hour occurs two times. An event in that hour can be wrong by 60 minutes. The clock change affects the minutes of 10 events in total. The March times are correct.
 - The history is about one month late. The live recorder covers the recent weeks.

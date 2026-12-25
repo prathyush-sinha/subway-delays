@@ -73,6 +73,14 @@ def load_table(conn: psycopg.Connection) -> pd.DataFrame:
     table["started_at"] = pd.to_datetime(table["started_at"], utc=True).dt.tz_convert(NEW_YORK)
     table["text"] = table["text"].str.replace(r"\s+", " ", regex=True).str.strip()
 
+    return add_inputs(table)
+
+
+def add_inputs(table: pd.DataFrame) -> pd.DataFrame:
+    """Add the model inputs that come from the text, the lines and the time.
+
+    The live service uses this function too, so live events get the same inputs as past events.
+    """
     table["cause"] = table["text"].map(find_cause)
     routes = table.pop("routes")
     table["line"] = [names[0] if names else "unknown" for names in routes]

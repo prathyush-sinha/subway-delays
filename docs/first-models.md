@@ -91,7 +91,7 @@ The check **passed** on December 24, 2026. The scores are for 14,751 events in 2
 | --- | --- | --- | --- | --- |
 | Simple rule | 0.804 | 0.586 | 0.132 | 69% |
 | Table model | 0.821 | 0.613 | 0.129 | 72% |
-| Table and text model | **0.844** | **0.660** | **0.123** | **78%** |
+| Table and text model | **0.844** | **0.660** | **0.123** | **77%** |
 
 | AUC gain over the simple rule | Gain | 95% range |
 | --- | --- | --- |

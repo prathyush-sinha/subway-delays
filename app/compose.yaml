@@ -1,0 +1,69 @@
+# The service and the web app have their own compose project. These commands cannot stop the recorder.
+# Always use:  docker compose --env-file .env -f app/compose.yaml ...
+name: subway-app
+
+services:
+  service:
+    build:
+      context: ..
+      dockerfile: app/Dockerfile
+    image: subway-app
+    command: [uvicorn, subway_delays.service:app, --host, 0.0.0.0, --port, "8000", --no-access-log]
+    restart: unless-stopped
+    init: true
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:?Add --env-file .env to the command}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Add --env-file .env to the command}
+      POSTGRES_DB: ${POSTGRES_DB:?Add --env-file .env to the command}
+      OMP_NUM_THREADS: "2"
+    volumes:
+      # The model files stay on the PC. The container can only read them.
+      - ../models:/app/models:ro
+    ports:
+      # 127.0.0.1 means that only this PC can connect.
+      - "127.0.0.1:8000:8000"
+    networks: [database]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+      retries: 4
+    mem_limit: 1g
+    logging: &logs
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  web:
+    image: subway-app
+    command: [streamlit, run, src/subway_delays/web_app.py, --server.port=8501, --server.headless=true]
+    restart: unless-stopped
+    init: true
+    depends_on:
+      service:
+        condition: service_healthy
+    environment:
+      API_URL: http://service:8000
+    ports:
+      - "127.0.0.1:8501:8501"
+    networks: [database]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as r; r.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+      retries: 4
+    mem_limit: 512m
+    logging: *logs
+
+networks:
+  database:
+    # The network of the database and the recorder.
+    name: subway-delays_default
+    external: true

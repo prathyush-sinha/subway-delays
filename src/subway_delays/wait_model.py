@@ -12,7 +12,7 @@ import pandas as pd
 import psycopg
 
 from subway_delays.db import connect
-from subway_delays.models import table_inputs, text_inputs
+from subway_delays.models import TableColumns, TextColumns
 from subway_delays.scoring import error_drop
 from subway_delays.training_table import LABEL, NEW_YORK, load_table
 
@@ -64,10 +64,9 @@ def cause_rule(past: pd.DataFrame, new: pd.DataFrame) -> np.ndarray:
 
 def wait_model(past: pd.DataFrame, new: pd.DataFrame) -> np.ndarray:
     """LightGBM on the table columns and the alert text."""
-    past_table, new_table = table_inputs(past, new)
-    past_text, new_text = text_inputs(past, new)
-    model = lgb.LGBMRegressor(**SETTINGS).fit(past_table.join(past_text), past[TARGET])
-    return model.predict(new_table.join(new_text))
+    table, text = TableColumns(past), TextColumns(past)
+    model = lgb.LGBMRegressor(**SETTINGS).fit(table(past).join(text(past)), past[TARGET])
+    return model.predict(table(new).join(text(new)))
 
 
 def main() -> None:

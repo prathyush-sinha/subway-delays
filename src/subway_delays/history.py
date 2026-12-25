@@ -111,6 +111,7 @@ def load(conn: psycopg.Connection, path: Path = CSV_PATH) -> None:
                 copy.write(chunk)
         run_sql(conn, "history_load.sql")
         conn.execute("DROP TABLE alert_history_csv")
+        run_sql(conn, "alert_state.sql")
         run_sql(conn, "history_events.sql")
         conn.execute("ANALYZE alert_history")
         conn.execute("ANALYZE alert_events")

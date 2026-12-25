@@ -1,6 +1,7 @@
 """The simple rule and the first models. docs/first-models.md explains them.
 
-Each function gets two tables:
+Each class learns from past events and keeps what it learned, so we can save it and use it later.
+Each function below the classes gets two tables:
     past: events to learn from, with the column "long_delay" (True or False)
     new:  later events, without "long_delay"
 It returns one number from 0 to 1 for each row of "new", in the same order: the chance of a long delay.
@@ -34,64 +35,81 @@ SETTINGS = {
 }
 
 
-def simple_rule(past: pd.DataFrame, new: pd.DataFrame) -> np.ndarray:
+class SimpleRule:
     """The past rate of long delays for the same cause and line."""
-    cause_rate = past.groupby("cause")[LABEL].mean()
-    expected = new["cause"].map(cause_rate).fillna(past[LABEL].mean()).to_numpy()
 
-    pairs = past.groupby(["cause", "line"])[LABEL].agg(["sum", "size"])
-    # A pair that is not in the past events gets 0 and 0, so it uses the rate of the cause.
-    found = pairs.reindex(pd.MultiIndex.from_frame(new[["cause", "line"]]), fill_value=0)
-    long_delays, events = found["sum"].to_numpy(), found["size"].to_numpy()
-    return (long_delays + SMOOTHING * expected) / (events + SMOOTHING)
+    def __init__(self, past: pd.DataFrame) -> None:
+        self.rate = past[LABEL].mean()
+        self.cause_rate = past.groupby("cause")[LABEL].mean()
+        self.pairs = past.groupby(["cause", "line"])[LABEL].agg(["sum", "size"])
 
-
-def table_inputs(past: pd.DataFrame, new: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Choose the input columns. Both tables use the same category list, from the past events."""
-    past_inputs = past[NUMBERS + CATEGORIES].copy()
-    new_inputs = new[NUMBERS + CATEGORIES].copy()
-    for name in CATEGORIES:
-        kind = pd.CategoricalDtype(sorted(past[name].unique()))
-        past_inputs[name] = past[name].astype(kind)
-        # A value that is not in the past events becomes empty. LightGBM accepts empty values.
-        new_inputs[name] = new[name].where(new[name].isin(kind.categories)).astype(kind)
-    return past_inputs, new_inputs
+    def predict(self, new: pd.DataFrame) -> np.ndarray:
+        expected = new["cause"].map(self.cause_rate).fillna(self.rate).to_numpy()
+        # A pair that is not in the past events gets 0 and 0, so it uses the rate of the cause.
+        found = self.pairs.reindex(pd.MultiIndex.from_frame(new[["cause", "line"]]), fill_value=0)
+        long_delays, events = found["sum"].to_numpy(), found["size"].to_numpy()
+        return (long_delays + SMOOTHING * expected) / (events + SMOOTHING)
 
 
-def text_inputs(past: pd.DataFrame, new: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+class TableColumns:
+    """The input columns of the table. New events use the category list of the past events."""
+
+    def __init__(self, past: pd.DataFrame) -> None:
+        self.kinds = {name: pd.CategoricalDtype(sorted(past[name].unique())) for name in CATEGORIES}
+
+    def __call__(self, events: pd.DataFrame) -> pd.DataFrame:
+        inputs = events[NUMBERS + CATEGORIES].copy()
+        for name, kind in self.kinds.items():
+            # A value that is not in the past events becomes empty. LightGBM accepts empty values.
+            inputs[name] = events[name].where(events[name].isin(kind.categories)).astype(kind)
+        return inputs
+
+
+class TextColumns:
     """Change the alert text to numbers. Learn the words from the past events only."""
-    # Count single words and pairs of words. A word that is rare in other alerts gets a high number.
-    words = TfidfVectorizer(ngram_range=(1, 2), min_df=MIN_ALERTS, sublinear_tf=True)
-    past_words = words.fit_transform(past["text"])
-    # Thousands of word columns become a few columns.
-    size = min(TEXT_COLUMNS, past_words.shape[1] - 1)
-    reduce = TruncatedSVD(size, random_state=0)
-    names = [f"text_{number}" for number in range(size)]
-    past_text = pd.DataFrame(reduce.fit_transform(past_words), past.index, names)
-    new_text = pd.DataFrame(reduce.transform(words.transform(new["text"])), new.index, names)
-    return past_text, new_text
+
+    def __init__(self, past: pd.DataFrame) -> None:
+        # Count single words and pairs of words. A word that is rare in other alerts gets a high number.
+        self.words = TfidfVectorizer(ngram_range=(1, 2), min_df=MIN_ALERTS, sublinear_tf=True)
+        past_words = self.words.fit_transform(past["text"])
+        # Thousands of word columns become a few columns.
+        size = min(TEXT_COLUMNS, past_words.shape[1] - 1)
+        self.reduce = TruncatedSVD(size, random_state=0).fit(past_words)
+        self.names = [f"text_{number}" for number in range(size)]
+
+    def __call__(self, events: pd.DataFrame) -> pd.DataFrame:
+        numbers = self.reduce.transform(self.words.transform(events["text"]))
+        return pd.DataFrame(numbers, events.index, self.names)
 
 
-def train_and_predict(
-    past_inputs: pd.DataFrame, answers: pd.Series, new_inputs: pd.DataFrame
-) -> np.ndarray:
-    model = lgb.LGBMClassifier(**SETTINGS).fit(past_inputs, answers)
-    return model.predict_proba(new_inputs)[:, 1]  # column 1 is the chance of True
+class TextModel:
+    """LightGBM on the table columns and the alert text. The live service uses this model."""
+
+    def __init__(self, past: pd.DataFrame) -> None:
+        self.table = TableColumns(past)
+        self.text = TextColumns(past)
+        self.trees = lgb.LGBMClassifier(**SETTINGS).fit(self._inputs(past), past[LABEL])
+
+    def _inputs(self, events: pd.DataFrame) -> pd.DataFrame:
+        return self.table(events).join(self.text(events))
+
+    def predict(self, new: pd.DataFrame) -> np.ndarray:
+        return self.trees.predict_proba(self._inputs(new))[:, 1]  # column 1 is the chance of True
+
+
+def simple_rule(past: pd.DataFrame, new: pd.DataFrame) -> np.ndarray:
+    return SimpleRule(past).predict(new)
 
 
 def table_model(past: pd.DataFrame, new: pd.DataFrame) -> np.ndarray:
     """LightGBM on the table columns, without the text."""
-    past_inputs, new_inputs = table_inputs(past, new)
-    return train_and_predict(past_inputs, past[LABEL], new_inputs)
+    columns = TableColumns(past)
+    trees = lgb.LGBMClassifier(**SETTINGS).fit(columns(past), past[LABEL])
+    return trees.predict_proba(columns(new))[:, 1]
 
 
 def text_model(past: pd.DataFrame, new: pd.DataFrame) -> np.ndarray:
-    """LightGBM on the table columns and the alert text."""
-    past_table, new_table = table_inputs(past, new)
-    past_text, new_text = text_inputs(past, new)
-    return train_and_predict(
-        past_table.join(past_text), past[LABEL], new_table.join(new_text)
-    )
+    return TextModel(past).predict(new)
 
 
 # compare.py scores each model in this list against the simple rule.

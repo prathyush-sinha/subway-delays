@@ -2,7 +2,7 @@
 
 When a New York subway problem starts, will it cause a long delay, and what should riders do?
 
-This project is at step 7 of 10: add similar events and route advice.
+This project is at step 8 of 10: build the service, the dashboard and the web app.
 
 ## Start
 
@@ -103,9 +103,9 @@ uv run python -m subway_delays.wait_model --test
 
 ## Similar events and route advice
 
-A person scored 50 examples. The summaries (25 of 50 good) and the route advice (32 of 50 good) did not pass the limit of 80%. So the app will not show them. The code stays here as a record of the test.
+A person scored 50 examples. The summaries (25 of 50 good) and the route advice (32 of 50 good) did not pass the limit of 80%. So the app does not show them. The code stays here as a record of the test.
 
-The app will show a list of similar past events. It will find them by meaning, with pgvector. In the scoring, this search did not beat a keyword search (21 against 24, and 5 equal). The notes explain the result.
+The app shows a list of similar past events. It finds them by meaning, with pgvector. In the scoring, this search did not beat a keyword search (21 against 24, and 5 equal). The notes explain the result.
 
 First add a free Gemini key to `.env`. Make it at <https://aistudio.google.com/apikey>.
 
@@ -125,10 +125,32 @@ uv run python -m subway_delays.similar "Uptown A trains are delayed due to a sig
 
 [docs/similar-events.md](docs/similar-events.md) explains the search and the summaries. [docs/route-advice.md](docs/route-advice.md) explains the route advice.
 
+## Live service and web app
+
+First train the model and save it. This takes about one minute.
+
+```powershell
+uv run python -m subway_delays.train_model
+```
+
+Then start the service and the web app. These commands do not change the recorder.
+
+```powershell
+docker compose --env-file .env -f app/compose.yaml up -d --build --wait
+```
+
+- Web app: <http://localhost:8501>
+- Service: <http://localhost:8000/docs>
+
+The app shows the chance of a long delay for each current problem, and the list of similar past events. The page "Model and system" shows the scores and the state of the live system.
+
+[docs/web-app.md](docs/web-app.md) explains how it works.
+
 ## Stop
 
 ```powershell
-docker compose stop
+docker compose --env-file .env -f app/compose.yaml stop   # the service and the web app
+docker compose stop                                       # the recorder and the database
 ```
 
 This keeps the data. **`docker compose down -v` deletes the database and all its data.**
@@ -144,7 +166,10 @@ This keeps the data. **`docker compose down -v` deletes the database and all its
 | `src/subway_delays/` | Project code |
 | `checks/` | Answers from checks by a person |
 | `spark/` | The Spark container and its settings |
-| `docs/` | Notes about the SQL, Spark, the models, the search and the routes |
+| `app/` | The containers for the service and the web app |
+| `.streamlit/` | Settings of the web app |
+| `models/` | The saved models and the MLflow runs. Git ignores this folder. |
+| `docs/` | Notes about each part |
 | `tests/` | Tests |
 
 The database password is set on the first start. A later change in `.env` does not change it in the database.

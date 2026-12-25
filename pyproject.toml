@@ -22,18 +22,31 @@ packages = ["src/subway_delays"]
 testpaths = ["tests"]
 
 [tool.uv]
-default-groups = ["dev", "ml"]
+default-groups = ["dev", "ml", "web"]
 
 [dependency-groups]
-# The recorder container leaves this group out, so its image stays small.
-ml = [
+# The recorder container uses none of these groups, so its image stays small.
+# The prediction service: the saved model, the text search and the API.
+service = [
+    "fastapi>=0.120",
+    "joblib>=1.5",
     "lightgbm>=4.7.0",
     "numpy>=2.5.0",
     "onnxruntime>=1.32.0",
     "pandas>=3.1.2",
-    "pyarrow>=27.0.0",
     "scikit-learn>=1.10.0",
     "tokenizers>=1.0.1",
+    "uvicorn>=0.38",
+]
+# The web app and dashboard.
+web = [
+    "streamlit>=1.50",
+]
+# Training and checks on the PC.
+ml = [
+    {include-group = "service"},
+    "mlflow>=3.5",
+    "pyarrow>=26.0.0",
 ]
 # Only the Spark container needs this group.
 spark = [

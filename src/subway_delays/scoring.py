@@ -23,13 +23,15 @@ def auc_gain(
     model: np.ndarray,
     started_at: pd.Series,
     rounds: int = 1000,
+    period: str = "%G-%V",
 ) -> tuple[float, float, float]:
     """The AUC of the model minus the AUC of the rule, with the low and high end of the 95% range.
 
     We draw full weeks, because events near each other in time are related.
+    A short test does not have enough weeks. Use period="%Y-%m-%d" to draw full days.
     """
     gain = roc_auc_score(actual, model) - roc_auc_score(actual, rule)
-    weeks = started_at.dt.strftime("%G-%V").to_numpy()
+    weeks = started_at.dt.strftime(period).to_numpy()
     groups = [np.flatnonzero(weeks == week) for week in np.unique(weeks)]
     random = np.random.default_rng(0)
     gains = []

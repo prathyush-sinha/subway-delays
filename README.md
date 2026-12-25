@@ -2,7 +2,7 @@
 
 When a New York subway problem starts, will it cause a long delay, and what should riders do?
 
-This project is at step 6 of 10: train the simple rule and the first models.
+This project is at step 7 of 10: add similar events and route advice.
 
 ## Start
 
@@ -101,6 +101,30 @@ uv run python -m subway_delays.wait_model --test
 
 [docs/first-models.md](docs/first-models.md) explains the models and the scores. On 2026 events, the AUC is 0.844 for the best model and 0.804 for the simple rule.
 
+## Similar events and route advice
+
+A person scored 50 examples. The summaries (25 of 50 good) and the route advice (32 of 50 good) did not pass the limit of 80%. So the app will not show them. The code stays here as a record of the test.
+
+The app will show a list of similar past events. It will find them by meaning, with pgvector. In the scoring, this search did not beat a keyword search (21 against 24, and 5 equal). The notes explain the result.
+
+First add a free Gemini key to `.env`. Make it at <https://aistudio.google.com/apikey>.
+
+```powershell
+uv run python -m subway_delays.similar build            # make the vectors, about 10 minutes
+uv run python -m subway_delays.route_data               # download the timetable and the trips
+uv run python -m subway_delays.examples_check prepare   # make 50 examples with summaries
+uv run python -m subway_delays.examples_check           # score the examples by hand
+uv run python -m subway_delays.examples_check score     # show the result
+```
+
+Search for one text, and give the lines after it:
+
+```powershell
+uv run python -m subway_delays.similar "Uptown A trains are delayed due to a signal problem" A
+```
+
+[docs/similar-events.md](docs/similar-events.md) explains the search and the summaries. [docs/route-advice.md](docs/route-advice.md) explains the route advice.
+
 ## Stop
 
 ```powershell
@@ -120,7 +144,7 @@ This keeps the data. **`docker compose down -v` deletes the database and all its
 | `src/subway_delays/` | Project code |
 | `checks/` | Answers from checks by a person |
 | `spark/` | The Spark container and its settings |
-| `docs/` | Notes about the SQL, Spark and the models |
+| `docs/` | Notes about the SQL, Spark, the models, the search and the routes |
 | `tests/` | Tests |
 
 The database password is set on the first start. A later change in `.env` does not change it in the database.

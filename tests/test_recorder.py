@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from google.transit import gtfs_realtime_pb2
 
 from subway_delays.feeds import ALERTS, Snapshot, parse_alerts, parse_trains
-from subway_delays.gaps import find_gaps
+from subway_delays.gaps import find_gaps, good_polls
 from subway_delays.store import save
 
 NOON = datetime(2026, 12, 24, 12, tzinfo=UTC)
@@ -82,3 +82,15 @@ def test_find_gaps_includes_the_time_since_the_last_request():
         (NOON + 5 * MINUTE, NOON + 50 * MINUTE),
         (NOON + 50 * MINUTE, NOON + 100 * MINUTE),
     ]
+
+
+def test_only_the_alert_feed_can_stay_the_same(conn):
+    """The MTA does not change the alert feed when there is no news. That is not a gap."""
+    old = NOON - 60 * MINUTE
+    save(conn, Snapshot(ALERTS, NOON, old))
+    save(conn, Snapshot(ALERTS, NOON + MINUTE, error="Timeout"))
+    save(conn, Snapshot("trains-g", NOON, old))
+    save(conn, Snapshot("trains-l", NOON, NOON))
+
+    good = good_polls(conn, NOON, NOON + 5 * MINUTE)
+    assert (good[ALERTS], good["trains-g"], good["trains-l"]) == ([NOON], [], [NOON])

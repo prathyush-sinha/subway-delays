@@ -14,7 +14,7 @@ import psycopg
 
 from subway_delays.db import PROJECT_ROOT, connect
 from subway_delays.feeds import ALERTS
-from subway_delays.gaps import STALE, find_gaps
+from subway_delays.gaps import find_gaps, good_polls
 from subway_delays.live import load_events
 from subway_delays.scoring import auc_gain, chance_check, score
 from subway_delays.training_table import LABEL, LONG_DELAY, NEW_YORK
@@ -85,14 +85,7 @@ def recording_gaps(conn: psycopg.Connection, now: datetime) -> list[tuple[dateti
     until = min(now, SCORE_FROM)
     if until <= START:
         return []
-    polls = conn.execute(
-        """
-        SELECT polled_at FROM feed_polls
-        WHERE feed = %s AND error IS NULL AND polled_at BETWEEN %s AND %s AND polled_at - feed_time <= %s
-        """,
-        (ALERTS, START, until, STALE),
-    )
-    return find_gaps([row[0] for row in polls], START, until)
+    return find_gaps(good_polls(conn, START, until)[ALERTS], START, until)
 
 
 def passed(auc: float, gain_low: float) -> bool:

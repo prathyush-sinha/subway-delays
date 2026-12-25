@@ -33,6 +33,7 @@ uv run python -m subway_delays.gaps        # gaps in the last 7 days
 **Limits**
 
 - The PC must be on and awake. The recorder cannot get back the data that it missed.
+- The MTA does not change the alert feed when there is no news, sometimes for an hour. The gap check does not count this as a gap.
 - One request each minute can miss a short stop. Then `arrived_at` is empty.
 - The recorder does not keep the MTA's predicted arrival times.
 

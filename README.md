@@ -1,10 +1,12 @@
 # Will this subway delay be a long one?
 
+[![Tests](https://github.com/prathyush-sinha/subway-delays/actions/workflows/tests.yml/badge.svg)](https://github.com/prathyush-sinha/subway-delays/actions/workflows/tests.yml)
+
 When a problem starts on the New York subway, the first alert does not say how long it will last. This project reads that first alert and gives the chance that the problem lasts **more than 30 minutes**. It learned from 79,029 real events, and it runs on the live MTA feed.
 
 **Result:** on 14,751 events from 2026 that the model did not learn from, it ranks long delays better than a strong simple rule (AUC **0.844** against 0.804).
 
-<img src="docs/images/app.png" alt="The web app shows an E and F train problem with a 79% chance of a long delay, and similar past events" width="620">
+<img src="docs/images/app.png" alt="The web app shows an F train problem with a 76% chance of a long delay, and similar past events" width="620">
 
 ## Why it matters
 

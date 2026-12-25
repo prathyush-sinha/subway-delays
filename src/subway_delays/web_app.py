@@ -18,27 +18,14 @@ NEW_YORK = ZoneInfo("America/New_York")
 REFRESH_SECONDS = 20
 LONG_DELAY = 30  # minutes
 
-# The MTA line colors. Yellow lines need dark letters.
-LINE_COLORS = {
-    **dict.fromkeys(["1", "2", "3"], "#d82233"),
-    **dict.fromkeys(["4", "5", "6", "6X"], "#009952"),
-    **dict.fromkeys(["7", "7X"], "#9a38a1"),
-    **dict.fromkeys(["A", "C", "E"], "#0062cf"),
-    **dict.fromkeys(["B", "D", "F", "FX", "M"], "#eb6800"),
-    "G": "#799534",
-    **dict.fromkeys(["J", "Z"], "#8e5c33"),
-    **dict.fromkeys(["N", "Q", "R", "W"], "#f6bc26"),
-    "SI": "#08179c",
-}
 SHUTTLES = {"GS": "S", "FS": "S", "H": "S"}
 LINES = ["1", "2", "3", "4", "5", "6", "7", "A", "B", "C", "D", "E", "F", "G", "J", "L", "M",
          "N", "Q", "R", "W", "Z", "GS", "FS", "H", "SI"]  # fmt: skip
 
 STYLE = """
 <style>
-.bullet {display:inline-flex; align-items:center; justify-content:center; min-width:1.7rem; height:1.7rem;
-  padding:0 .3rem; box-sizing:border-box; border-radius:1rem; font-weight:700; font-size:.95rem;
-  margin-right:.25rem;}
+.line {display:inline-block; min-width:1.7rem; padding:.1rem .45rem; box-sizing:border-box; text-align:center;
+  border:1px solid rgba(128,128,128,.6); border-radius:.3rem; font-weight:700; margin-right:.25rem;}
 .top {display:flex; flex-wrap:wrap; align-items:center; gap:.25rem .75rem; margin-bottom:.4rem;}
 .chance {font-size:2.1rem; font-weight:700; line-height:1.1;}
 .quiet {opacity:.7; font-size:.9rem;}
@@ -80,14 +67,10 @@ def length(minutes: float) -> str:
     return f"{whole} min" if whole < 60 else f"{whole // 60} h {whole % 60} min"
 
 
-def bullets(lines: list[str]) -> str:
-    parts = []
-    for line in lines:
-        color = LINE_COLORS.get(line, "#7c858c")
-        ink = "#000" if color == "#f6bc26" else "#fff"
-        name = escape(SHUTTLES.get(line, line))
-        parts.append(f'<span class="bullet" style="background:{color};color:{ink}">{name}</span>')
-    return f"<div>{''.join(parts)}</div>"
+def line_labels(lines: list[str]) -> str:
+    """Plain labels. The colored circles of the MTA are its symbols, and they need a license."""
+    labels = "".join(f'<span class="line">{escape(SHUTTLES.get(line, line))}</span>' for line in lines)
+    return f"<div>{labels}</div>"
 
 
 def chance_html(chance: float, rule: float) -> str:
@@ -140,7 +123,7 @@ def show_event(event: dict) -> None:
     with st.container(border=True):
         st.html(
             f"""{STYLE}
-            <div class="top">{bullets(event["lines"])}<strong>{words}</strong>
+            <div class="top">{line_labels(event["lines"])}<strong>{words}</strong>
               <span class="quiet">Started {clock(event["started_at"])}</span></div>
             {chance_html(event["chance"], event["rule_chance"])}
             <div class="words">{escape(event["latest_header"])}</div>
@@ -219,7 +202,7 @@ def test_page() -> None:
     answer = response.json()
     with st.container(border=True):
         st.html(
-            f"""{STYLE}<div class="top">{bullets(sorted(lines))}
+            f"""{STYLE}<div class="top">{line_labels(sorted(lines))}
             <span class="quiet">Cause: {escape(answer["cause"])}</span></div>
             {chance_html(answer["chance"], answer["rule_chance"])}"""
         )

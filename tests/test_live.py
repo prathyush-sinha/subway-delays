@@ -185,4 +185,4 @@ def test_web_app_warns_about_old_data(monkeypatch):
 
 
 def test_web_app_makes_alert_text_safe():
-    assert "<script>" not in web_app.bullets(["<script>"])
+    assert "<script>" not in web_app.line_labels(["<script>"])

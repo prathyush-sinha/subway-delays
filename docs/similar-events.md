@@ -97,4 +97,4 @@ Our limit had a weak point. It counted an example as bad if the other list was b
 
 **Route advice.** [route-advice.md](route-advice.md) explains the errors that we found.
 
-**Decision (Sally, December 24, 2026):** we stop here and report the result. The app does not show the summaries. It shows the list of similar events, and it finds them with the search by meaning. We chose this search although it did not beat the keyword search. The two were almost equal, and the project then also shows the use of a vector database.
+**Decision (December 24, 2026):** we stop here and report the result. The app does not show the summaries. It shows the list of similar events, and it finds them with the search by meaning. We chose this search although it did not beat the keyword search. The two were almost equal, and the project then also shows the use of a vector database.

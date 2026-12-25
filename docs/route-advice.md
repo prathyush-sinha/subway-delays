@@ -72,4 +72,4 @@ We looked for errors after the scoring. The scores do not say why an answer was 
 - Because of these two errors, "No other subway route" was wrong in 8 of 29 trips: there was a route that costs less than 10 minutes more.
 - **In 2 of the 50 examples, the trip went in the wrong direction.** The alert named two directions, for example in the text about skipped stops.
 
-**Decision (Sally, December 24, 2026):** we stop here and report the result. The app does not show route advice.
+**Decision (December 24, 2026):** we stop here and report the result. The app does not show route advice.

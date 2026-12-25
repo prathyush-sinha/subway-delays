@@ -45,6 +45,7 @@ web = [
 # Training and checks on the PC.
 ml = [
     {include-group = "service"},
+    "matplotlib>=3.10",
     "mlflow>=3.5",
     "pyarrow>=26.0.0",
 ]

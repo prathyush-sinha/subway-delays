@@ -12,5 +12,5 @@ Each step of the project ended with a check. We set the limit of each check befo
 | 6 | Predict a long delay | The model is better than the simple rule on 2026 events | Passed: AUC 0.844 against 0.804 | [First models](first-models.md) |
 | 6 | Predict the extra wait | The model is better than the usual wait for the cause | **Not passed** | [Extra wait model](first-models.md#the-extra-wait-model) |
 | 7 | Similar events, summaries and route advice | At least 80% of 50 examples are good | **Not passed** | [Similar events](similar-events.md), [Route advice](route-advice.md) |
-| 8 | Build the service and the web app | A new alert gets a prediction in less than 1 minute | Not measured yet | [Web app](web-app.md) |
-| 9 | Score the live predictions for four weeks | The live scores are near the 2026 test scores | Not started | |
+| 8 | Build the service and the web app | A new alert gets a prediction in less than 1 minute | Passed: 8 seconds, with only one live event so far | [Web app](web-app.md) |
+| 9 | Score the live predictions for four weeks | The live scores are near the 2026 test scores | Running until January 22, 2027 | [Live test](live-score.md) |

@@ -103,7 +103,7 @@ uv run python -m subway_delays.compare --test        # get the scores in this RE
 
 ## Status
 
-The model and the web app work on one computer. Next: score the live predictions for four weeks, and put a demo online.
+The model and the web app work on one computer. A [live test](docs/live-score.md) scores new predictions until January 22, 2027. Its limit was set before the first score. Next: put a demo online.
 
 ## Data and credits
 

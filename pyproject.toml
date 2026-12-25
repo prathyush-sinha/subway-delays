@@ -32,6 +32,10 @@ ml = [
     "pyarrow>=27.0.0",
     "scikit-learn>=1.10.0",
 ]
+# Only the Spark container needs this group.
+spark = [
+    "pyspark==4.2.1",
+]
 dev = [
     "pytest>=9.2.0",
 ]

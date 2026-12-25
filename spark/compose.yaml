@@ -1,0 +1,41 @@
+# Spark has its own compose project. Its commands cannot stop the recorder or the database.
+name: subway-spark
+
+services:
+  job:
+    build:
+      context: ..
+      dockerfile: spark/Dockerfile
+    image: subway-spark
+    # Spark stops if its log folder does not exist, so make the folder first.
+    entrypoint: [sh, -c, 'mkdir -p /data/spark_logs && exec "$$@"', --]
+    command:
+      - spark-submit
+      - --master=local[2]           # two workers in one process
+      - --driver-memory=1g          # in local mode, the driver does all the work
+      - --conf=spark.sql.shuffle.partitions=16
+      - --conf=spark.sql.session.timeZone=America/New_York
+      - --conf=spark.eventLog.enabled=true
+      - --conf=spark.eventLog.dir=file:///data/spark_logs
+      - --conf=spark.ui.showConsoleProgress=false
+      - /app/src/subway_delays/extra_wait.py
+    volumes:
+      - ../src:/app/src:ro
+      - ../tests:/app/tests:ro
+      - ../data:/data
+    mem_limit: 2g
+    cpus: 2
+
+  # The job screen. It shows each finished job at http://localhost:18080
+  screen:
+    image: subway-spark
+    profiles: [screen]
+    command: [spark-class, org.apache.spark.deploy.history.HistoryServer]
+    environment:
+      SPARK_HISTORY_OPTS: -Dspark.history.fs.logDirectory=file:///data/spark_logs
+      SPARK_DAEMON_MEMORY: 512m
+    ports:
+      - "127.0.0.1:18080:18080"
+    volumes:
+      - ../data:/data:ro
+    mem_limit: 1g

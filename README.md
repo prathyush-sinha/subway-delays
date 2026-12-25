@@ -2,7 +2,7 @@
 
 When a New York subway problem starts, will it cause a long delay, and what should riders do?
 
-This project is at step 4 of 10: a person checks the end times.
+This project is at step 5 of 10: calculate the extra rider wait with Spark.
 
 ## Start
 
@@ -64,6 +64,26 @@ uv run python -m subway_delays.end_check score    # compare with the rule
 
 The answers are in `checks/end_times.csv`. The check passes if at least 95 of 100 are the same. It covers only events for which the rule found an end.
 
+## Extra wait
+
+These commands measure how much longer riders wait during a problem than on a normal day. The data is the train stop times from [subwaydata.nyc](https://subwaydata.nyc/), September 1 to November 29, 2026 (115 MB to download).
+
+```powershell
+uv run python -m subway_delays.train_files                  # download the train times
+docker compose -f spark/compose.yaml run --rm --build job   # calculate the waits with Spark
+uv run python -m subway_delays.wait_check                   # measure each event and do the check
+```
+
+Spark runs in its own container with a limit of 2 GB of memory. It does not change the recorder or the database. This much data does not need Spark. We use it to learn distributed systems.
+
+[docs/extra-wait.md](docs/extra-wait.md) explains the Spark code and the result.
+
+The Spark tests run in the Spark container:
+
+```powershell
+docker compose -f spark/compose.yaml run --rm job pytest -p no:cacheprovider tests/test_extra_wait.py
+```
+
 ## Stop
 
 ```powershell
@@ -82,7 +102,8 @@ This keeps the data. **`docker compose down -v` deletes the database and all its
 | `db/init/` | SQL that runs once, when the database is new |
 | `src/subway_delays/` | Project code |
 | `checks/` | Answers from checks by a person |
-| `docs/` | Notes about the SQL |
+| `spark/` | The Spark container and its settings |
+| `docs/` | Notes about the SQL and Spark |
 | `tests/` | Tests |
 
 The database password is set on the first start. A later change in `.env` does not change it in the database.

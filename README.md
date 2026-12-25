@@ -2,7 +2,7 @@
 
 When a New York subway problem starts, will it cause a long delay, and what should riders do?
 
-This project is at step 5 of 10: calculate the extra rider wait with Spark.
+This project is at step 6 of 10: train the simple rule and the first models.
 
 ## Start
 
@@ -84,6 +84,23 @@ The Spark tests run in the Spark container:
 docker compose -f spark/compose.yaml run --rm job pytest -p no:cacheprovider tests/test_extra_wait.py
 ```
 
+## First models
+
+These commands compare the models with the simple rule: the past rate of long delays for the same cause and line. The models use only the first alert.
+
+```powershell
+uv run python -m subway_delays.compare          # score 2025, to choose settings
+uv run python -m subway_delays.compare --test   # score 2026, one time at the end
+```
+
+This command tests if the first alert can predict the extra wait. It cannot do this better than a simple rule, so we use the extra wait only to measure impact.
+
+```powershell
+uv run python -m subway_delays.wait_model --test
+```
+
+[docs/first-models.md](docs/first-models.md) explains the models and the scores. On 2026 events, the AUC is 0.844 for the best model and 0.804 for the simple rule.
+
 ## Stop
 
 ```powershell
@@ -103,7 +120,7 @@ This keeps the data. **`docker compose down -v` deletes the database and all its
 | `src/subway_delays/` | Project code |
 | `checks/` | Answers from checks by a person |
 | `spark/` | The Spark container and its settings |
-| `docs/` | Notes about the SQL and Spark |
+| `docs/` | Notes about the SQL, Spark and the models |
 | `tests/` | Tests |
 
 The database password is set on the first start. A later change in `.env` does not change it in the database.
